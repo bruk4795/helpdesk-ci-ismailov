@@ -1,14 +1,16 @@
-# Helpdesk CI — подготовка версии 1.0.0
+# Helpdesk CI — версия 1.0.0
 
 **Студент:** Саид Исмаилов
 
-**Группа:** [номер группы]
+**Группа:** 3Р1
 
 **GitHub:** [bruk4795/helpdesk-ci-ismailov](https://github.com/bruk4795/helpdesk-ci-ismailov)
 
 ## Назначение сервиса
 
 Helpdesk CI регистрирует обращения в техническую поддержку. `POST /tickets` сохраняет заявку в PostgreSQL и возвращает срок реакции в поле `response_minutes`. Для `low` срок составляет 480 минут, для `medium` — 240, для `high` — 60, для `critical` — 15. Список заявок доступен через `GET /tickets`, состояние сервиса и подключение к базе можно проверить через `GET /health`.
+
+При недоступности корпоративного Git-сервера служба поддержки создаёт заявку с приоритетом `critical`. Срок реакции — 15 минут.
 
 ## Стек
 
@@ -43,10 +45,10 @@ API доступен на порту 3000. Именованный том `helpde
 
 ## Проверка готового выпуска из GHCR
 
-Выполнить **после** реальной публикации из `main` (подставьте полный SHA коммита публикации):
+Для запуска версии 1.0.0 используйте тег образа с полным SHA коммита публикации.
 
 ```bash
-export APP_IMAGE='ghcr.io/bruk4795/helpdesk-ci-ismailov:ПОЛНЫЙ_SHA'
+export APP_IMAGE='ghcr.io/bruk4795/helpdesk-ci-ismailov:2a58117771d8887ac58c8763a3873eaa2772431c'
 docker compose pull app
 docker compose up -d --no-build --wait
 docker compose images
@@ -73,17 +75,15 @@ Workflow `.github/workflows/ci-cd.yml` запускается по `push`/`pull_
 | Доказательство | Ссылка или значение |
 |---|---|
 | Первый PR `feature/pipeline → develop` (зелёный) | [PR №1](https://github.com/bruk4795/helpdesk-ci-ismailov/pull/1) |
-| Правила защиты `main` и `develop` | [скриншот / пояснение] |
+| Правила защиты `main` и `develop` | Слияние через PR с актуальной веткой и успешными `lint` и `test`. Правила действуют и для администраторов. |
 | PR `feature/critical-priority → develop` | [PR №2](https://github.com/bruk4795/helpdesk-ci-ismailov/pull/2) |
 | Красный Actions для коммита `05c26de` | [Запуск 46648536102](https://github.com/bruk4795/helpdesk-ci-ismailov/actions/runs/46648536102). `lint` прошёл, 7 юнит-тестов прошли, тест на `critical` упал с `RangeError: Unknown priority`. GitHub заблокировал слияние в `develop`. |
 | Зелёный Actions после исправления `1c7180d` | [Запуск 46673596235](https://github.com/bruk4795/helpdesk-ci-ismailov/actions/runs/46673596235). ESLint, 8 юнит-тестов и 4 интеграционных теста прошли. |
-| PR `release/1.0.0 → main` | [ссылка] |
-| PR `release/1.0.0 → develop` | [ссылка] |
-| Успешный Actions `push main` (lint → test → build-and-push) | [ссылка] |
-| Пакет `ghcr.io` / Packages | [ссылка] |
-| Полный SHA выпуска (`git rev-parse HEAD`) | [40 символов] |
-| Планируемый Git-тег релиза | `v1.0.0` |
+| PR `release/1.0.0 → main` | [PR №3](https://github.com/bruk4795/helpdesk-ci-ismailov/pull/3) объединён после успешных обязательных проверок. |
+| PR `release/1.0.0 → develop` | [PR №4](https://github.com/bruk4795/helpdesk-ci-ismailov/pull/4) |
+| Успешный Actions `push main` (lint → test → build-and-push) | [Запуск 46677030265](https://github.com/bruk4795/helpdesk-ci-ismailov/actions/runs/46677030265) |
+| Опубликованный Docker-образ | [Пакет GHCR](https://github.com/bruk4795/helpdesk-ci-ismailov/pkgs/container/helpdesk-ci-ismailov). Реестр вернул для тегов `latest` и полного SHA один digest — `sha256:92f47ad7dc3b9e6fda051e9b9933f3ca8247b3fdd839456ade673de557c872d2`. |
+| Полный SHA коммита публикации в `main` | `2a58117771d8887ac58c8763a3873eaa2772431c` |
+| Git-тег релиза | [v1.0.0](https://github.com/bruk4795/helpdesk-ci-ismailov/tree/v1.0.0) |
 
 **Этапы сдачи:** 6 наборов скриншотов или краткий отчёт с изображениями: (1) локальные тесты и стенд, (2) первый PR + защита, (3) красный PR, (4) зелёный повтор, (5) выпуск + GHCR, (6) скачанный SHA-образ и его проверка.
-
-> Пожалуйста, не подставляйте вымышленные ссылки: эту таблицу необходимо заполнить после фактического выполнения действий на GitHub.
