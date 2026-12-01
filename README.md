@@ -1,12 +1,14 @@
-# Helpdesk CI — КТ 3 DevOps
+# Helpdesk CI — подготовка версии 1.0.0
 
-**Студент:** [ВПИСАТЬ ФИО]  
-**Группа:** [ВПИСАТЬ ГРУППУ]  
-**GitHub:** [ВПИСАТЬ HTTPS-ССЫЛКУ НА РЕПОЗИТОРИЙ]
+**Студент:** Саид Исмаилов
+
+**Группа:** [номер группы]
+
+**GitHub:** [bruk4795/helpdesk-ci-ismailov](https://github.com/bruk4795/helpdesk-ci-ismailov)
 
 ## Назначение сервиса
 
-Helpdesk CI — небольшой IT-сервис регистрации обращений в техническую поддержку (например, недоступен корпоративный Git-сервер). POST `/tickets` записывает заявку в PostgreSQL и рассчитывает время реакции по приоритету: `low` — 480 мин, `medium` — 240 мин, `high` — 60 мин. В отдельной feature-ветке добавляется `critical` — **15 минут**.
+Helpdesk CI регистрирует обращения в техническую поддержку. `POST /tickets` сохраняет заявку в PostgreSQL и возвращает срок реакции в поле `response_minutes`. Для `low` срок составляет 480 минут, для `medium` — 240, для `high` — 60, для `critical` — 15. Список заявок доступен через `GET /tickets`, состояние сервиса и подключение к базе можно проверить через `GET /health`.
 
 ## Стек
 
@@ -17,10 +19,10 @@ Node.js 22 (не ниже 22.13), npm, PostgreSQL 16, Jest, ESLint, Docker Compo
 ```bash
 npm ci
 npm run lint
-npm test                         # до critical: 7 unit, после: 8 unit
+npm test                         # 8 юнит-тестов
 docker compose -f compose.test.yaml up -d --wait
 DB_NAME=helpdesk_test DB_PORT=55432 npm run test:integration
-# до critical: 3 integration, после: 4 integration
+# 4 интеграционных теста
 docker compose -f compose.test.yaml down
 ```
 
@@ -31,20 +33,20 @@ docker compose -f compose.test.yaml down
 ```bash
 docker compose up -d --build --wait
 curl -f http://localhost:3000/health
-curl -f -H 'Content-Type: application/json' -d '{"title":"VPN does not connect","priority":"high"}' http://localhost:3000/tickets
+curl -f -H 'Content-Type: application/json' -d '{"title":"VPN does not connect","priority":"critical"}' http://localhost:3000/tickets
 curl -f http://localhost:3000/tickets
 docker compose ps
 docker compose down
 ```
 
-Порт API — `3000`; именованный том `helpdesk_data` сохраняет обращения. `docker compose down -v` не используем без необходимости. Пароль `local_training_only` предназначен исключительно для учебного окружения, не для production.
+API доступен на порту 3000. Именованный том `helpdesk_data` сохраняет обращения после остановки контейнеров.
 
 ## Проверка готового выпуска из GHCR
 
-Выполнить **после** реальной публикации из `main` (заменить логин, репозиторий и полный SHA):
+Выполнить **после** реальной публикации из `main` (подставьте полный SHA коммита публикации):
 
 ```bash
-export APP_IMAGE='ghcr.io/ЛОГИН/НАЗВАНИЕ-РЕПО:ПОЛНЫЙ_SHA'
+export APP_IMAGE='ghcr.io/bruk4795/helpdesk-ci-ismailov:ПОЛНЫЙ_SHA'
 docker compose pull app
 docker compose up -d --no-build --wait
 docker compose images
@@ -66,21 +68,21 @@ Workflow `.github/workflows/ci-cd.yml` запускается по `push`/`pull_
 - **Почему SHA?** Полный SHA однозначно связывает работающий образ с конкретным коммитом.
 - **Почему красный PR нельзя слить?** Не только из-за ошибки теста: реально настроена защита целевой ветки, требующая зелёные статусы `lint` и `test`.
 
-## История Git-flow и доказательства (ЗАПОЛНИТЬ ПО ФАКТУ)
+## История Git-flow и доказательства
 
 | Доказательство | Ссылка или значение |
 |---|---|
-| Первый PR `feature/pipeline → develop` (зелёный) | [ссылка] |
+| Первый PR `feature/pipeline → develop` (зелёный) | [PR №1](https://github.com/bruk4795/helpdesk-ci-ismailov/pull/1) |
 | Правила защиты `main` и `develop` | [скриншот / пояснение] |
-| PR `feature/critical-priority → develop` | [ссылка] |
-| Красный Actions `test`: Unknown priority, merge blocked | [ссылка на run] |
-| Зелёный Actions после фикса: 8 unit + 4 integration | [ссылка на run] |
+| PR `feature/critical-priority → develop` | [PR №2](https://github.com/bruk4795/helpdesk-ci-ismailov/pull/2) |
+| Красный Actions для коммита `05c26de` | [Запуск 46648536102](https://github.com/bruk4795/helpdesk-ci-ismailov/actions/runs/46648536102). `lint` прошёл, 7 юнит-тестов прошли, тест на `critical` упал с `RangeError: Unknown priority`. GitHub заблокировал слияние в `develop`. |
+| Зелёный Actions после исправления `1c7180d` | [Запуск 46673596235](https://github.com/bruk4795/helpdesk-ci-ismailov/actions/runs/46673596235). ESLint, 8 юнит-тестов и 4 интеграционных теста прошли. |
 | PR `release/1.0.0 → main` | [ссылка] |
 | PR `release/1.0.0 → develop` | [ссылка] |
 | Успешный Actions `push main` (lint → test → build-and-push) | [ссылка] |
 | Пакет `ghcr.io` / Packages | [ссылка] |
 | Полный SHA выпуска (`git rev-parse HEAD`) | [40 символов] |
-| Git-тег релиза | `v1.0.0` |
+| Планируемый Git-тег релиза | `v1.0.0` |
 
 **Этапы сдачи:** 6 наборов скриншотов или краткий отчёт с изображениями: (1) локальные тесты и стенд, (2) первый PR + защита, (3) красный PR, (4) зелёный повтор, (5) выпуск + GHCR, (6) скачанный SHA-образ и его проверка.
 
