@@ -45,3 +45,18 @@ test('invalid priority returns 400', async () => {
   });
   expect(res.status).toBe(400);
 });
+
+// Новый интеграционный тест: HTTP и фактическая запись PostgreSQL.
+test('critical API returns 15 minutes and persists it', async () => {
+  const res = await fetch(`${base}/tickets`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'Git server unavailable', priority: 'critical' })
+  });
+  expect(res.status).toBe(201);
+  const ticket = await res.json();
+  expect(ticket.priority).toBe('critical');
+  expect(ticket.response_minutes).toBe(15);
+  const saved = await pool.query('SELECT priority, response_minutes FROM tickets WHERE id=$1', [ticket.id]);
+  expect(saved.rows[0]).toMatchObject({ priority: 'critical', response_minutes: 15 });
+});
